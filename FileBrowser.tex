@@ -1,0 +1,272 @@
+\documentclass{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage[english]{babel}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{datetime2}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{titling}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\usepackage{fancyhdr}
+
+\geometry{
+	a4paper,
+	total={170mm,257mm},
+	left=20mm,
+	top=20mm,
+}
+
+\setstretch{1.2}
+\setlength{\headheight}{37pt}
+
+\lstdefinestyle{bashstyle}{
+	language=bash,
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!8},
+	frame=single,
+	breaklines=true,
+	showstringspaces=false,
+	tabsize=2
+}
+
+\title{Creating a NAS Using FileBrowser on a Raspberry Pi OS Virtual Machine}
+\date{\today}
+
+\fancypagestyle{plain}{%
+	\fancyhf{}
+	\fancyfoot[R]{}
+	\fancyfoot[L]{}
+	\fancyhead[L]{\includegraphics[width=2cm]{ITS_pojok.pdf}}
+	\fancyhead[R]{\DTMnow}
+}
+
+\makeatletter
+\def\@maketitle{%
+	\newpage
+	\null
+	\vskip 1em%
+	\begin{center}%
+		\let \footnote \thanks
+		{\LARGE \@title \par}%
+		\vskip 1em%
+	\end{center}%
+	\par
+	\vskip 1em}
+\makeatother
+
+\begin{document}
+	
+	\maketitle
+	
+	\noindent
+	\begin{tabular}{@{}ll}
+		Author &: Muhammad Elml Nasrul Auliya \\
+		Teacher &: Muhammad Qomaruz Zaman, S.T., M.T., Ph.D. \\
+		Class name &: Sistem Berbasis Mikroprosesor
+	\end{tabular}
+	
+	\section{Introduction}
+	Network Attached Storage (NAS) is a network-based storage system that enables files to be accessed, managed, and shared through a connected network infrastructure. In this practical work, the NAS system was implemented using \textit{FileBrowser}, a web-based application designed to provide a simple and efficient interface for file and directory management through a standard web browser. The implementation was carried out on Raspberry Pi OS running inside a virtual machine environment. This approach allows the experiment to be conducted effectively even in the absence of a physical Raspberry Pi board, while still preserving the essential configuration and operational workflow of the target system.
+	
+	\section{Equipment and Software Used}
+	The equipment and software used in this practical work are as follows:
+	\begin{enumerate}[label=\arabic*.]
+		\item A laptop or personal computer.
+		\item A virtual machine platform.
+		\item Raspberry Pi OS or another Debian-based Linux distribution.
+		\item An internet connection.
+		\item The \textit{FileBrowser} application.
+	\end{enumerate}
+	
+	\section{Installation and Configuration Procedures}
+	
+	\subsection{Creating the Storage Directory}
+	The first step in the NAS setup process is to create a directory that will serve as the main storage location for files managed by the system. In this implementation, a directory named \texttt{nas} was created inside the user's home directory.
+	
+	\begin{lstlisting}[style=bashstyle,caption={Creating the NAS storage directory}]
+		mkdir -p "$HOME/nas"
+	\end{lstlisting}
+	
+	The command above creates the \texttt{nas} folder. The \texttt{-p} option ensures that the directory is created without producing an error if part of the directory structure already exists.
+	
+	\subsection{Navigating to the Temporary Directory}
+	To simplify the download and extraction process during installation, the temporary directory was used as the working directory.
+	
+	\begin{lstlisting}[style=bashstyle,caption={Navigating to the temporary directory}]
+		cd /tmp
+	\end{lstlisting}
+	
+	\subsection{Installing FileBrowser}
+	\textit{FileBrowser} was installed using the official installation script, which automatically downloads the appropriate binary according to the system architecture.
+	
+	\begin{lstlisting}[style=bashstyle,caption={Installing FileBrowser}]
+		curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | bash
+	\end{lstlisting}
+	
+	After the installation process was completed, the installed version was verified to ensure that \textit{FileBrowser} had been successfully installed.
+	
+	\begin{lstlisting}[style=bashstyle,caption={Verifying the FileBrowser installation}]
+		filebrowser version
+	\end{lstlisting}
+	
+	If the installation is successful, the terminal displays the version information of the installed \textit{FileBrowser} binary.
+	
+	\subsection{Initializing the FileBrowser Configuration}
+	Once \textit{FileBrowser} had been installed, the next step was to initialize its configuration. This process defines the listening address, the port number, the root storage directory, and the database file used to store configuration data.
+	
+	\begin{lstlisting}[style=bashstyle,caption={Initializing the FileBrowser configuration}]
+		filebrowser config init -a 0.0.0.0 -p 8080 -r "$HOME/nas" -d "$HOME/filebrowser.db"
+	\end{lstlisting}
+	
+	The parameters used in the command have the following functions:
+	\begin{itemize}
+		\item \texttt{-a 0.0.0.0} : allows \textit{FileBrowser} to be accessed from the local network.
+		\item \texttt{-p 8080} : specifies the port used by the service.
+		\item \texttt{-r "\$HOME/nas"} : defines the root directory for file storage.
+		\item \texttt{-d "\$HOME/filebrowser.db"} : specifies the location of the configuration database.
+	\end{itemize}
+	
+	\subsection{Creating an Administrator Account}
+	In order to operate \textit{FileBrowser}, at least one user account must be created. In this practical work, an administrator account was created to obtain full access privileges.
+	
+	\begin{lstlisting}[style=bashstyle,caption={Creating an administrator account}]
+		filebrowser users add admin PASSWORD_ANDA --perm.admin -d "$HOME/filebrowser.db"
+	\end{lstlisting}
+	
+	In the command above:
+	\begin{itemize}
+		\item \texttt{admin} is the administrator username.
+		\item \texttt{PASSWORD\_ANDA} is the password and must be replaced according to the user's preference.
+		\item \texttt{--perm.admin} grants administrator privileges.
+	\end{itemize}
+	
+	\subsection{Creating the FileBrowser Service}
+	To ensure that \textit{FileBrowser} operates as a system service and can automatically run when the system starts, a \texttt{systemd} service file was created.
+	
+	Before creating the service file, the active Linux username can be checked using the following command:
+	
+	\begin{lstlisting}[style=bashstyle,caption={Checking the active Linux username}]
+		whoami
+	\end{lstlisting}
+	
+	The service file can then be created using the following command:
+	
+	\begin{lstlisting}[style=bashstyle,caption={Creating the service file}]
+		sudo nano /etc/systemd/system/filebrowser.service
+	\end{lstlisting}
+	
+	The file should be filled with the following configuration:
+	
+	\begin{lstlisting}[style=bashstyle,caption={Contents of the filebrowser.service file}]
+		[Unit]
+		Description=FileBrowser Service
+		After=network.target
+		
+		[Service]
+		User=nama_user_linux
+		WorkingDirectory=/home/nama_user_linux
+		ExecStart=/usr/local/bin/filebrowser -d /home/nama_user_linux/filebrowser.db
+		Restart=always
+		
+		[Install]
+		WantedBy=multi-user.target
+	\end{lstlisting}
+	
+	\textbf{Note:} Replace \texttt{nama\_user\_linux} with the actual username obtained from the \texttt{whoami} command.
+	
+	After the service file has been written and saved, the following commands are executed to reload the \texttt{systemd} configuration, enable the service, and verify its status:
+	
+	\begin{lstlisting}[style=bashstyle,caption={Enabling and checking the FileBrowser service}]
+		sudo systemctl daemon-reload
+		sudo systemctl restart filebrowser
+		sudo systemctl enable filebrowser
+		sudo systemctl status filebrowser
+	\end{lstlisting}
+	
+	If the configuration is correct, the service status should indicate \texttt{active (running)}.
+	
+	\section{FileBrowser Operation}
+	
+	\subsection{Accessing FileBrowser Through a Web Browser}
+	After the service has been started successfully, \textit{FileBrowser} can be accessed through a web browser using the following address on the machine where the service is running:
+	
+	\begin{lstlisting}[style=bashstyle,caption={Local access address for FileBrowser}]
+		http://127.0.0.1:8080
+	\end{lstlisting}
+	
+	If the service is accessed from another device on the same network, the address \texttt{127.0.0.1} must be replaced with the IP address of the virtual machine or system running \textit{FileBrowser}.
+	
+	\subsection{Logging In to FileBrowser}
+	On the login page, the user must enter the username and password that were defined during account creation. If the authentication process is successful, the main \textit{FileBrowser} interface will be displayed, allowing the user to manage files and directories through the browser.
+	
+	\subsection{Creating a Folder}
+	After logging in, a new folder can be created as part of the functional test of the NAS system.
+	
+	\begin{enumerate}[label=\arabic*.]
+		\item Click the \textbf{New Folder} menu.
+		\item Enter the desired folder name.
+		\item Click the save or \textit{create} button.
+	\end{enumerate}
+	
+	This step verifies that the system can successfully create directories through the \textit{FileBrowser} interface.
+	
+	\subsection{Uploading a File}
+	To demonstrate that the NAS system is functioning properly, a test file was uploaded into the folder that had been created previously.
+	
+	\begin{enumerate}[label=\arabic*.]
+		\item Open the folder that has been created.
+		\item Click the \textbf{Upload} button.
+		\item Select a file from the local computer.
+		\item Wait for the upload process to complete.
+	\end{enumerate}
+	
+	If the uploaded file appears correctly in the \textit{FileBrowser} interface, then the NAS system can be considered operational for basic file storage and management tasks.
+	
+	\section{Test Results}
+	Based on the installation and configuration procedures that were performed, \textit{FileBrowser} was successfully deployed as a service on Raspberry Pi OS running in a virtual machine environment. This result is demonstrated by the following observations:
+	\begin{enumerate}[label=\arabic*.]
+		\item The \texttt{filebrowser version} command successfully displayed the installed application version.
+		\item The \texttt{filebrowser.service} unit showed the status \texttt{active (running)}.
+		\item The \textit{FileBrowser} interface could be accessed successfully through a web browser.
+		\item A new folder was created successfully, and a test file was uploaded without error.
+	\end{enumerate}
+	
+	\section{Documentation}
+	This section contains screenshots of the practical work results.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{1.png}
+		\caption{Terminal output showing the active FileBrowser service}
+	\end{figure}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{2.png}
+		\caption{FileBrowser interface successfully accessed through a web browser}
+	\end{figure}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{3.png}
+		\caption{Folder and uploaded file displayed in the FileBrowser interface}
+	\end{figure}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{4.png}
+		\caption{Additional documentation of the NAS implementation results}
+	\end{figure}
+
+	
+\end{document}
